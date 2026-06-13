@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Analytics & Filtering Dashboard</title>
+  <meta name="description" content="An interactive modern dashboard showcasing advanced JavaScript array operations like filtering, grouping, and reducing on a dataset of products.">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Product Analytics Dashboard</h1>
+      <p class="subtitle">Challenge 1 — Filter, Group & Calculate Product Metrics</p>
+    </header>
+
+    <main>
+      <!-- Left Section: Products Grid and Controls -->
+      <section class="card" aria-labelledby="dataset-heading">
+        <h2 class="section-title" id="dataset-heading">Product Dataset</h2>
+        
+        <div class="controls">
+          <button id="btn-filter-all" class="btn active" onclick="setFilter('all')">Show All Products (8)</button>
+          <button id="btn-filter-challenge" class="btn" onclick="setFilter('challenge')">Filtered for Challenge (4)</button>
+        </div>
+
+        <div id="products-container" class="products-grid">
+          <!-- Dynamically populated via JavaScript -->
+        </div>
+      </section>
+
+      <!-- Right Section: Analytics and Code Outputs -->
+      <section class="analytics-panel">
+        <!-- Hero Metric Card -->
+        <div class="card stat-hero" aria-labelledby="stat-heading">
+          <h2 class="stat-label" id="stat-heading">Calculated Metric</h2>
+          <div id="total-value-display" class="stat-value">₹0</div>
+          <div class="stat-desc">Total value of all in-stock items under ₹10,000</div>
+        </div>
+
+        <!-- Categorized Group Output -->
+        <div class="card" aria-labelledby="grouped-heading">
+          <h2 class="section-title" id="grouped-heading">Grouped by Category</h2>
+          <div id="grouped-container" class="categories-list">
+            <!-- Dynamically populated category lists -->
+          </div>
+        </div>
+
+        <!-- JSON Output Viewer -->
+        <div class="card" aria-labelledby="json-heading">
+          <div class="section-title" id="json-heading" style="margin-bottom: 0.75rem;">Grouped JSON Output</div>
+          <div class="code-viewer-container">
+            <button id="btn-copy-json" class="copy-btn" onclick="copyJsonToClipboard()">Copy JSON</button>
+            <pre id="json-output-display" class="code-viewer"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Challenge 1 Implementation. Antigravity Coding Assistant &copy; 2026</p>
+    </footer>
+  </div>
+
+  <script>
+    // 1. Given products dataset
+    const products = [
+      { name: "Laptop", price: 45000, inStock: true, category: "electronics" },
+      { name: "Shirt", price: 1200, inStock: false, category: "clothing" },
+      { name: "Phone", price: 25000, inStock: true, category: "electronics" },
+      { name: "Shoes", price: 3500, inStock: true, category: "clothing" },
+      { name: "Tablet", price: 18000, inStock: false, category: "electronics" },
+      { name: "Watch", price: 8000, inStock: true, category: "accessories" },
+      { name: "Bag", price: 2200, inStock: true, category: "accessories" },
+      { name: "Headphones", price: 3000, inStock: true, category: "electronics" }
+    ];
+
+    // 2. Perform operations as requested by the challenge
+    
+    // Step 1: Filter products that are in stock AND priced under 10,000
+    const filteredProducts = products.filter(product => product.inStock && product.price < 10000);
+    
+    // Step 2: Group the filtered results by category (only include name and price in grouped output)
+    const groupedProducts = filteredProducts.reduce((acc, product) => {
+      if (!acc[product.category]) {
+        acc[product.category] = [];
+      }
+      acc[product.category].push({ name: product.name, price: product.price });
+      return acc;
+    }, {});
+
+    // Step 3: Calculate the total value of all in-stock items under 10,000
+    const totalValue = filteredProducts.reduce((sum, product) => sum + product.price, 0);
+
+    // 3. Log results to the browser console immediately on load
+    console.log("========== CHALLENGE 1 RESULTS ==========");
+    console.log("1. Filtered products (In stock & < ₹10,000):", filteredProducts);
+    console.log("2. Grouped results by category:", groupedProducts);
+    console.log("3. Total value of filtered items: ₹" + totalValue);
+    console.log("=========================================");
+
+    // 4. UI Rendering logic
+    let currentFilter = 'all'; // 'all' or 'challenge'
+
+    function renderProducts() {
+      const container = document.getElementById('products-container');
+      container.innerHTML = '';
+      
+      const listToRender = currentFilter === 'all' ? products : filteredProducts;
+      
+      listToRender.forEach(product => {
+        const item = document.createElement('div');
+        item.className = `product-item ${product.inStock ? 'in-stock' : 'out-of-stock'}`;
+        
+        item.innerHTML = `
+          <div class="product-header">
+            <span class="product-name">${product.name}</span>
+            <span class="badge ${product.inStock ? 'badge-stock' : 'badge-out'}">
+              ${product.inStock ? 'In Stock' : 'Out of Stock'}
+            </span>
+          </div>
+          <div class="product-meta">
+            <span class="badge badge-cat">${product.category}</span>
+            <span class="product-price">₹${product.price.toLocaleString('en-IN')}</span>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function renderAnalytics() {
+      // Set the total value stat display
+      const totalDisplay = document.getElementById('total-value-display');
+      totalDisplay.textContent = `₹${totalValue.toLocaleString('en-IN')}`;
+
+      // Render grouped categories lists
+      const groupedContainer = document.getElementById('grouped-container');
+      groupedContainer.innerHTML = '';
+
+      Object.keys(groupedProducts).forEach(category => {
+        const groupEl = document.createElement('div');
+        groupEl.className = 'category-group';
+        
+        const items = groupedProducts[category];
+        const itemsHtml = items.map(item => `
+          <div class="category-item">
+            <span class="category-item-name">${item.name}</span>
+            <span class="category-item-price">₹${item.price.toLocaleString('en-IN')}</span>
+          </div>
+        `).join('');
+
+        groupEl.innerHTML = `
+          <div class="category-group-header">
+            <span>${category}</span>
+            <span class="category-badge-count">${items.length} ${items.length === 1 ? 'item' : 'items'}</span>
+          </div>
+          <div class="category-items">
+            ${itemsHtml}
+          </div>
+        `;
+        groupedContainer.appendChild(groupEl);
+      });
+
+      // Show raw JSON string in the code viewer
+      const jsonViewer = document.getElementById('json-output-display');
+      jsonViewer.textContent = JSON.stringify(groupedProducts, null, 2);
+    }
+
+    function setFilter(filterType) {
+      currentFilter = filterType;
+      
+      // Update active button state
+      document.getElementById('btn-filter-all').classList.toggle('active', filterType === 'all');
+      document.getElementById('btn-filter-challenge').classList.toggle('active', filterType === 'challenge');
+      
+      renderProducts();
+    }
+
+    function copyJsonToClipboard() {
+      const jsonText = JSON.stringify(groupedProducts, null, 2);
+      navigator.clipboard.writeText(jsonText).then(() => {
+        const copyBtn = document.getElementById('btn-copy-json');
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy JSON';
+        }, 2000);
+      }).catch(err => {
+        console.error('Failed to copy: ', err);
+      });
+    }
+
+    // Initial load rendering
+    window.addEventListener('DOMContentLoaded', () => {
+      renderProducts();
+      renderAnalytics();
+    });
+  </script>
+</body>
+</html>
